@@ -36,27 +36,4 @@ class Solution {
 };
 ```
 
-#### Solution 2 (C++)
-
-- **Submitted:** 2026-12-21 15:09:10
-- **Status:** Correct
-- **Marks:** 2
-
-```cpp
-class Solution {
-  public:
-    vector<int> decodeArray(vector<int> &presum) {
-        int n = presum.size();
-        vector<int> original(n);
-
-        original[0] = presum[0];
-        for (int i = 1; i < n; i++) {
-            original[i] = presum[i] - presum[i - 1];
-        }
-
-        return original;
-    }
-};
-```
-
-*Generated on: 12/21/2026, 3:10:36 PM*
+026, 3:10:36 PM*
