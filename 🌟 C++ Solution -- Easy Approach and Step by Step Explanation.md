@@ -1,86 +1,96 @@
 ## 01. 🌟 C++ Solution || Easy Approach and Step by Step Explanation
 
-The problem can be found at the following link: [Question Link](https://www.geeksforgeeks.org/problems/nth-term-in-product-of-previous-k-terms-series/1)
+The problem can be found at the following link: [Question Link](https://www.geeksforgeeks.org/problems/minimum-deques-to-sort-an-array/1)
 
 ### Problem Description
 
-**Task:** Given an integer n and an array arr[] of size k, representing the first k terms of a sequence, find the term F(n). Each subsequent term is defined as the product of the previous k terms.The sequence is defined as follows:F(i) = arr[i], for 0 ≤ i < k.F(i) = F(i - 1) × F(i - 2) × ... × F(i - k), for i ≥ k.Here, F(i) represents the term at index i. Since the answer can be very large, return it modulo 10⁹ + 7.Note: The sequence follows zero-based indexing.Examples:Input: n = 5, arr[] = [1, 2]Output: 32Explanation: Each term is the product of the previous two terms. The sequence is [1, 2, 2, 4, 8, 32]. Therefore, F_5 = 32.Input: n = 5, arr[] = [1, 2, 3]Output: 648Explanation: Each term is the product of the previous three terms. The sequence is [1, 2, 3, 6, 36, 648]. Therefore, F_5 = 648.Input: n = 7, arr[] = [2, 3]Output: 408146688Explanation: The sequence is [2, 3, 6, 18, 108, 1944, 209952, 408146688]. Therefore, F_7 = 408146688.
+**Task:** Given an array arr[] of distinct integers, find the minimum number of deques required to arrange the elements in increasing order.Process the elements from left to right. Each element must be inserted at either the front or the back of any existing deque, or into a new empty deque.Once inserted, an element cannot be moved or removed.After processing all elements, each deque must contain its elements in increasing order. The deques can be arranged in some order such that concatenating them gives the sorted array.Examples:Input: arr[] = [3, 6, 0, 9, 5, 4]Output: 2Explanation: After inserting 3, 6, 0, 9, deque holds [0, 3, 6, 9], and 5 cannot be inserted at either end while maintaining the increasing order. Hence, one deque is not enough. The elements can be arranged into two deques: [0, 3] and [4, 5, 6, 9]. Concatenating them forms a sorted array. Hence, the minimum number of deques required is 2.Input: arr[] = [50, 45, 55, 60, 65, 40, 70, 35, 30, 75]Output: 1Explanation: All elements can be inserted into a single deque to obtain [30, 35, 40, 45, 50, 55, 60, 65, 70, 75]. Hence, only one deque is required.
 
 ### Time and Auxiliary Space Complexity
 
-- **Expected Time Complexity:** O(n)
-- **Expected Auxiliary Space Complexity:** O(k)
+- **Expected Time Complexity:** O(n log n)
+- **Expected Auxiliary Space Complexity:** O(n)
 
-### Accepted Solutions (2)
+### Accepted Solutions (1)
 
 #### Solution 1 (C++)
 
-- **Submitted:** 2026-12-25 22:59:01
+- **Submitted:** 2026-12-26 21:39:57
 - **Status:** Correct
-- **Marks:** 0
+- **Marks:** 4
 
 ```cpp
 class Solution {
-    static const long long MOD = 1000000007LL;
-
-    long long modPow(long long a, long long b) {
-        long long res = 1;
-
-        while (b > 0) {
-            if (b & 1)
-                res = (res * a) % MOD;
-
-            a = (a * a) % MOD;
-            b >>= 1;
-        }
-        return res;
-    }
-
 public:
-    int findNthTerm(int n, vector<int>& arr) {
-        int k = arr.size();
+    int minDeques(vector<int>& arr) {
+        int n = arr.size();
 
-        if (n < k)
-            return arr[n] % MOD;
+        vector<int> v = arr;
+        sort(v.begin(), v.end());
 
-        vector<long long> window(k);
+        vector<int> pos(n);
 
-        long long product = 1;
-        int zeros = 0;
-
-        for (int i = 0; i < k; i++) {
-            window[i] = arr[i] % MOD;
-
-            if (window[i] == 0)
-                zeros++;
-            else
-                product = (product * window[i]) % MOD;
+        for (int i = 0; i < n; i++) {
+            pos[lower_bound(v.begin(), v.end(), arr[i]) - v.begin()] = i;
         }
 
-        for (int i = k; i <= n; i++) {
-            long long next = (zeros > 0) ? 0 : product;
+        vector<int> left(n, -1), right(n, n);
+        stack<int> st;
 
-            int idx = i % k;
-            long long old = window[idx];
+        // Previous smaller element
+        for (int i = 0; i < n; i++) {
+            while (!st.empty() && pos[st.top()] > pos[i])
+                st.pop();
 
-            if (old == 0)
-                zeros--;
-            else
-                product = (product * modPow(old, MOD - 2)) % MOD;
+            if (!st.empty())
+                left[i] = st.top();
 
-            window[idx] = next;
-
-            if (next == 0)
-                zeros++;
-            else
-                product = (product * next) % MOD;
-
-            if (i == n)
-                return next;
+            st.push(i);
         }
 
-        return 0;
+        while (!st.empty())
+            st.pop();
+
+        // Next smaller element
+        for (int i = n - 1; i >= 0; i--) {
+            while (!st.empty() && pos[st.top()] > pos[i])
+                st.pop();
+
+            if (!st.empty())
+                right[i] = st.top();
+
+            st.push(i);
+        }
+
+        vector<int> best(n, n);
+
+        for (int i = 0; i < n; i++) {
+            if (left[i] != -1 && right[i] != n) {
+                best[left[i]] = min(best[left[i]], right[i]);
+            }
+        }
+
+        // Suffix minimum
+        for (int i = n - 2; i >= 0; i--) {
+            best[i] = min(best[i], best[i + 1]);
+        }
+
+        // Greedy partition
+        int ans = 0;
+        int i = 0;
+
+        while (i < n) {
+            ans++;
+
+            if (best[i] == n)
+                break;
+
+            i = best[i];
+        }
+
+        return ans;
     }
 };
 ```
 
+*Generated on: 12/26/2026, 9:40:50 PM*
